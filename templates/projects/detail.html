@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center gap-2 text-sm">
+            <li><a href="/projects" class="text-slate-400 hover:text-white transition-colors">Projects</a></li>
+            <li class="text-slate-600">/</li>
+            <li class="text-slate-300">{{ project.name }}</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="glass rounded-2xl p-6 mb-8">
+        <div class="flex flex-col lg:flex-row justify-between gap-6">
+            <div>
+                <h1 class="text-3xl font-bold mb-2">{{ project.name }}</h1>
+                <p class="text-slate-400 mb-4">{{ project.description or project.domain_description }}</p>
+                
+                <div class="flex flex-wrap gap-3">
+                    <span class="tag tag-primary">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+                        </svg>
+                        {{ project.schema_fields | length }} Schema Fields
+                    </span>
+                    <span class="tag tag-purple">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        {{ documents | length }} Documents
+                    </span>
+                    <span class="tag tag-orange">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                        </svg>
+                        {{ vector_count }} Vectors
+                    </span>
+                </div>
+            </div>
+            
+            <div class="flex flex-col gap-2">
+                <a href="/projects/{{ project.id }}/schema" class="btn-secondary text-center">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    Configure Schema
+                </a>
+                <a href="/projects/{{ project.id }}/upload" class="btn-secondary text-center">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    Upload Documents
+                </a>
+                <a href="/search/{{ project.id }}" class="btn-primary text-center">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    Search
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Schema Overview -->
+    {% if project.schema_fields %}
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold mb-4">Schema Fields</h2>
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for field in project.schema_fields %}
+            <div class="glass-light rounded-lg p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-mono text-teal-400 text-sm">{{ field.field_name }}</span>
+                    <span class="text-xs text-slate-500 bg-slate-800 px-2 py-1 rounded">{{ field.field_type }}</span>
+                </div>
+                <p class="text-sm text-slate-400">{{ field.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="glass-light rounded-xl p-6 mb-8 text-center">
+        <p class="text-slate-400 mb-4">No schema fields defined yet. Configure your schema to enable AI-powered metadata extraction.</p>
+        <a href="/projects/{{ project.id }}/schema" class="btn-primary">
+            Configure Schema
+        </a>
+    </div>
+    {% endif %}
+    
+    <!-- Documents -->
+    <div>
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold">Documents</h2>
+            <a href="/projects/{{ project.id }}/upload" class="text-teal-400 hover:text-teal-300 text-sm transition-colors">
+                + Add Document
+            </a>
+        </div>
+        
+        {% if documents %}
+        <div class="glass rounded-xl overflow-hidden">
+            <table class="w-full">
+                <thead class="bg-slate-800/50">
+                    <tr>
+                        <th class="text-left px-6 py-3 text-sm font-medium text-slate-400">Filename</th>
+                        <th class="text-left px-6 py-3 text-sm font-medium text-slate-400">Type</th>
+                        <th class="text-left px-6 py-3 text-sm font-medium text-slate-400">Status</th>
+                        <th class="text-left px-6 py-3 text-sm font-medium text-slate-400">Chunks</th>
+                        <th class="text-left px-6 py-3 text-sm font-medium text-slate-400">Uploaded</th>
+                        <th class="text-right px-6 py-3 text-sm font-medium text-slate-400">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/50">
+                    {% for doc in documents %}
+                    <tr class="hover:bg-slate-800/30 transition-colors">
+                        <td class="px-6 py-4">
+                            <span class="font-medium">{{ doc.original_filename }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-400">
+                            {{ doc.file_type.split('/')[-1] | upper }}
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if doc.status == 'completed' %}
+                            <span class="inline-flex items-center gap-1 text-xs text-green-400">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Completed
+                            </span>
+                            {% elif doc.status == 'failed' %}
+                            <span class="inline-flex items-center gap-1 text-xs text-red-400">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                                </svg>
+                                Failed
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 text-xs text-yellow-400">
+                                <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                Processing
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-400">
+                            {{ doc.chunk_count }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-400">
+                            {{ doc.created_at.strftime('%b %d, %Y') }}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <form method="POST" action="/projects/{{ project.id }}/documents/{{ doc.id }}/delete" class="inline">
+                                <button type="submit" class="text-red-400 hover:text-red-300 text-sm transition-colors" onclick="return confirm('Delete this document?')">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="glass-light rounded-xl p-8 text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 flex items-center justify-center mb-4">
+                <svg class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <p class="text-slate-400 mb-4">No documents uploaded yet.</p>
+            <a href="/projects/{{ project.id }}/upload" class="btn-primary">
+                Upload Your First Document
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Danger Zone -->
+    <div class="mt-12 pt-8 border-t border-slate-700/50">
+        <h3 class="text-red-400 font-semibold mb-4">Danger Zone</h3>
+        <div class="glass-light rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="font-medium text-slate-200">Delete Project</p>
+                    <p class="text-sm text-slate-400">Permanently delete this project and all its data</p>
+                </div>
+                <form method="POST" action="/projects/{{ project.id }}/delete">
+                    <button type="submit" class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors text-sm" onclick="return confirm('Are you sure? This cannot be undone.')">
+                        Delete Project
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

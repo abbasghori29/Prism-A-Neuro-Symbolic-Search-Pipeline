@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Projects - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-bold mb-2">Your Projects</h1>
+            <p class="text-slate-400">Manage your search domains and schemas</p>
+        </div>
+        <a href="/projects/create" class="btn-primary inline-flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Project
+        </a>
+    </div>
+    
+    <!-- Projects Grid -->
+    {% if projects %}
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for project in projects %}
+        <div class="glass rounded-xl p-6 hover-lift group">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-500/20 to-cyan-500/20 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                </div>
+                <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <a href="/projects/{{ project.id }}" class="text-slate-400 hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+            
+            <h3 class="text-xl font-semibold mb-2">{{ project.name }}</h3>
+            <p class="text-slate-400 text-sm mb-4 line-clamp-2">
+                {{ project.description or project.domain_description or "No description" }}
+            </p>
+            
+            <div class="flex flex-wrap gap-2 mb-4">
+                <span class="tag tag-primary">
+                    {{ project.schema_fields | length }} fields
+                </span>
+                <span class="tag tag-purple">
+                    {{ project_stats.get(project.id, 0) }} vectors
+                </span>
+            </div>
+            
+            <div class="flex gap-2 pt-4 border-t border-white/10">
+                <a href="/projects/{{ project.id }}/schema" class="btn-secondary text-sm py-2 px-3 flex-1 text-center">
+                    Schema
+                </a>
+                <a href="/projects/{{ project.id }}/upload" class="btn-secondary text-sm py-2 px-3 flex-1 text-center">
+                    Upload
+                </a>
+                <a href="/search/{{ project.id }}" class="btn-primary text-sm py-2 px-3 flex-1 text-center">
+                    Search
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="glass rounded-2xl p-12 text-center">
+        <div class="w-20 h-20 mx-auto rounded-full bg-slate-800 flex items-center justify-center mb-6">
+            <svg class="w-10 h-10 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+        </div>
+        <h3 class="text-xl font-semibold mb-2">No projects yet</h3>
+        <p class="text-slate-400 mb-6 max-w-md mx-auto">
+            Create your first project to start defining schemas and ingesting documents for neuro-symbolic search.
+        </p>
+        <a href="/projects/create" class="btn-primary inline-flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Create Your First Project
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

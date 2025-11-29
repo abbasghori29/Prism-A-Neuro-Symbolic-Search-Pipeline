@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Prism{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <a href="/" class="inline-block">
+                <div class="w-16 h-16 mx-auto rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-500/30 mb-4">
+                    <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+            </a>
+            <h1 class="text-2xl font-bold">Welcome Back</h1>
+            <p class="text-slate-400 mt-2">Sign in to your account</p>
+        </div>
+        
+        <!-- Form Card -->
+        <div class="glass rounded-2xl p-8">
+            {% if error %}
+            <div class="mb-6 p-4 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300 text-sm">
+                {{ error }}
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="/auth/login" class="space-y-5">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-slate-300 mb-2">
+                        Username or Email
+                    </label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        required
+                        autocomplete="username"
+                        class="input-field"
+                        placeholder="Enter your username or email"
+                    >
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-slate-300 mb-2">
+                        Password
+                    </label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        required
+                        autocomplete="current-password"
+                        class="input-field"
+                        placeholder="Enter your password"
+                    >
+                </div>
+                
+                <button type="submit" class="btn-primary w-full">
+                    Sign In
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center">
+                <p class="text-slate-400 text-sm">
+                    Don't have an account? 
+                    <a href="/auth/register" class="text-teal-400 hover:text-teal-300 transition-colors">
+                        Create one
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

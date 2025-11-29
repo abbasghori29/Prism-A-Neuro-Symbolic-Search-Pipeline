@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Debug Metadata - {{ project.name }} - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center gap-2 text-sm">
+            <li><a href="/projects" class="text-slate-400 hover:text-white transition-colors">Projects</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/projects/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">{{ project.name }}</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/search/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">Search</a></li>
+            <li class="text-slate-600">/</li>
+            <li class="text-slate-300">Debug Metadata</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Metadata Debug</h1>
+        <p class="text-slate-400">Inspecting actual metadata stored in Pinecone for {{ project.name }}</p>
+        <p class="text-xs text-slate-500 mt-2">Checked {{ total_checked }} vectors, showing {{ samples|length }} unique samples</p>
+    </div>
+    
+    <!-- Schema Info -->
+    {% if project.schema_fields %}
+    <div class="mb-6 p-4 rounded-lg glass-light">
+        <h3 class="text-sm font-medium text-slate-300 mb-3">Expected Schema Fields:</h3>
+        <div class="flex flex-wrap gap-2">
+            {% for field in project.schema_fields %}
+            <span class="font-mono text-xs bg-slate-800 text-teal-400 px-2 py-1 rounded">
+                {{ field.field_name }}
+                <span class="text-slate-500">({{ field.field_type }})</span>
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Metadata Samples -->
+    <div class="space-y-4">
+        {% for sample in samples %}
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <div class="font-mono text-sm text-teal-400 mb-1">ID: {{ sample.id }}</div>
+                    <div class="text-xs text-slate-500">Score: {{ "%.4f" | format(sample.score) }}</div>
+                </div>
+            </div>
+            
+            <div class="space-y-2">
+                <div class="text-xs font-medium text-slate-400 mb-2">Metadata:</div>
+                <div class="bg-slate-900 rounded-lg p-4 overflow-x-auto">
+                    <code class="font-mono text-xs text-slate-300 whitespace-pre">{{ sample.metadata | tojson(indent=2) }}</code>
+                </div>
+                
+                <!-- Field Analysis -->
+                <div class="mt-3 pt-3 border-t border-slate-700">
+                    <div class="text-xs text-slate-400 mb-2">Field Analysis:</div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {% for key, value in sample.metadata.items() %}
+                        <div class="text-xs">
+                            <span class="text-teal-400 font-mono">{{ key }}:</span>
+                            <span class="text-slate-300 ml-1">
+                                {% if value is iterable and value is not string %}
+                                    [{{ value | join(', ') }}]
+                                {% else %}
+                                    {{ value }}
+                                {% endif %}
+                            </span>
+                            <span class="text-slate-600 ml-1">({{ value | type }})</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Back Button -->
+    <div class="mt-8">
+        <a href="/search/{{ project.id }}" class="btn-secondary">
+            ← Back to Search
+        </a>
+    </div>
+</div>
+{% endblock %}
+

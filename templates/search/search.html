@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Search - {{ project.name }} - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center gap-2 text-sm">
+            <li><a href="/projects" class="text-slate-400 hover:text-white transition-colors">Projects</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/projects/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">{{ project.name }}</a></li>
+            <li class="text-slate-600">/</li>
+            <li class="text-slate-300">Search</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Neuro-Symbolic Search</h1>
+        <p class="text-slate-400">Combine semantic understanding with logical filters</p>
+    </div>
+    
+    <!-- Search Form -->
+    <div class="glass rounded-2xl p-6 mb-8">
+        <form method="POST" action="/search/{{ project.id }}" class="space-y-4" id="searchForm">
+            <div>
+                <label for="query" class="block text-sm font-medium text-slate-300 mb-2">
+                    Search Query
+                </label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="query" 
+                        name="query" 
+                        value="{{ query }}"
+                        required
+                        class="input-field pr-24 text-lg"
+                        placeholder="e.g., Find patients with fever NOT allergic to penicillin, age > 30"
+                        autofocus
+                    >
+                    <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 btn-primary py-2 px-4" id="searchBtn">
+                        <span id="searchIcon">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </span>
+                        <span id="searchSpinner" class="hidden">
+                            <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Search Progress (hidden by default) -->
+            <div id="searchProgress" class="hidden p-3 rounded-lg bg-slate-800/50 border border-slate-700">
+                <div class="flex items-center gap-3">
+                    <svg class="w-4 h-4 text-teal-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-sm text-slate-300" id="searchStatus">Analyzing query...</span>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-6">
+                <div class="flex items-center gap-3">
+                    <label class="text-sm text-slate-400">Mode:</label>
+                    <select name="search_mode" class="input-field py-2 px-3 text-sm w-auto">
+                        <option value="neuro-symbolic">Neuro-Symbolic (AI Filters)</option>
+                        <option value="naive">Naive (Semantic Only)</option>
+                    </select>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <label class="text-sm text-slate-400">Results:</label>
+                    <select name="top_k" class="input-field py-2 px-3 text-sm w-auto">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+                
+                {% if project.schema_fields %}
+                <a href="/search/{{ project.id }}/compare?q={{ query | urlencode }}" class="text-sm text-teal-400 hover:text-teal-300 transition-colors ml-auto">
+                    Compare Modes →
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Schema Info -->
+    {% if project.schema_fields %}
+    <div class="mb-6 p-4 rounded-lg glass-light">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-slate-400">Available filters:</span>
+            {% for field in project.schema_fields %}
+            <span class="font-mono text-xs bg-slate-800 text-teal-400 px-2 py-1 rounded">
+                {{ field.field_name }}
+                <span class="text-slate-500">({{ field.field_type }})</span>
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Error -->
+    {% if error %}
+    <div class="mb-6 p-4 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300">
+        {{ error }}
+    </div>
+    {% endif %}
+    
+    <!-- Search Info -->
+    {% if search_info %}
+    <div class="mb-6 glass-light rounded-xl p-4">
+        <div class="grid md:grid-cols-2 gap-4 text-sm mb-4">
+            <div>
+                <span class="text-slate-400">Mode:</span>
+                <span class="ml-2 font-medium {% if search_info.mode == 'neuro-symbolic' %}text-teal-400{% else %}text-slate-300{% endif %}">
+                    {{ search_info.mode | title }}
+                </span>
+            </div>
+            <div>
+                <span class="text-slate-400">Results:</span>
+                <span class="ml-2 font-medium text-purple-400">{{ search_info.result_count }} found</span>
+            </div>
+            {% if search_info.vector_count %}
+            <div>
+                <span class="text-slate-400">Total Vectors:</span>
+                <span class="ml-2 text-slate-300">{{ search_info.vector_count }}</span>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if search_info.filter and search_info.filter != {} %}
+        <div class="border-t border-slate-700 pt-4">
+            <div class="flex items-start gap-2 mb-2">
+                <svg class="w-4 h-4 text-orange-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <span class="text-slate-300 font-medium">Generated Filter:</span>
+            </div>
+            <div class="bg-slate-900 rounded-lg p-3 overflow-x-auto">
+                <code class="font-mono text-xs text-orange-300 whitespace-pre">{{ search_info.filter | tojson(indent=2) }}</code>
+            </div>
+            
+            {% if search_info.filter_debug %}
+            <div class="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                <div class="text-xs text-yellow-300 mb-2 font-medium flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    Filter Debug Info:
+                </div>
+                <div class="text-xs text-slate-400 space-y-1">
+                    <div>Filter-only results (no semantic search): <span class="text-yellow-300 font-mono">{{ search_info.filter_debug.results_with_filter or 0 }}</span></div>
+                    {% if search_info.filter_debug.sample_metadata %}
+                    <div class="mt-2 pt-2 border-t border-yellow-500/20">
+                        <div class="text-yellow-400 mb-1 font-medium">Sample metadata from first result:</div>
+                        <code class="font-mono text-xs text-slate-300 whitespace-pre block mt-1 p-2 bg-slate-900 rounded overflow-x-auto">{{ search_info.filter_debug.sample_metadata | tojson(indent=2) }}</code>
+                    </div>
+                    {% endif %}
+                    {% if search_info.filter_debug.error %}
+                    <div class="text-red-400 mt-2 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        Error: {{ search_info.filter_debug.error }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="border-t border-slate-700 pt-4">
+            <p class="text-xs text-slate-500 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                No filters applied - using semantic search only
+            </p>
+        </div>
+        {% endif %}
+        
+        {% if search_info.semantic_query != search_info.original_query %}
+        <div class="border-t border-slate-700 pt-4 mt-4">
+            <span class="text-slate-400 text-sm">Semantic Query:</span>
+            <span class="ml-2 text-slate-300 text-sm">"{{ search_info.semantic_query }}"</span>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Results -->
+    {% if results is not none %}
+        {% if results %}
+        <div class="space-y-4">
+            {% for result in results %}
+            <div class="glass rounded-xl p-6 hover-lift">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="text-lg font-medium text-slate-200">
+                                {{ result.metadata.get('filename', 'Document') }}
+                            </span>
+                            <span class="tag tag-primary text-xs">
+                                Score: {{ "%.4f" | format(result.score) }}
+                            </span>
+                        </div>
+                        
+                        <!-- Extracted Metadata -->
+                        <div class="flex flex-wrap gap-2 mb-3">
+                            {% for key, value in result.metadata.items() if key not in ['text', 'chunk_index', 'document_id', 'filename'] %}
+                            <span class="text-xs bg-slate-800 rounded px-2 py-1">
+                                <span class="text-slate-500">{{ key }}:</span>
+                                <span class="text-slate-300">
+                                    {% if value is iterable and value is not string %}
+                                        {{ value | join(', ') }}
+                                    {% else %}
+                                        {{ value }}
+                                    {% endif %}
+                                </span>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Text Preview -->
+                <div class="p-4 bg-slate-800/50 rounded-lg">
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        {{ result.metadata.get('text', 'No preview available') }}
+                    </p>
+                </div>
+                
+                {% if result.metadata.get('chunk_index') is not none %}
+                <div class="mt-3 text-xs text-slate-500">
+                    Chunk {{ result.metadata.get('chunk_index', 0) + 1 }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass rounded-xl p-12 text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 flex items-center justify-center mb-4">
+                <svg class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-semibold mb-2">No Results Found</h3>
+            <p class="text-slate-400 mb-4">
+                {% if search_info and search_info.filter %}
+                The filter constraints may be too strict. Try a broader search.
+                {% else %}
+                No documents match your query. Try different keywords.
+                {% endif %}
+            </p>
+            {% if search_info and search_info.filter %}
+            <p class="text-xs text-slate-500">
+                Applied filter: <code class="font-mono">{{ search_info.filter | tojson }}</code>
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% endif %}
+    
+    <!-- Example Queries -->
+    {% if not results %}
+    <div class="mt-8 glass-light rounded-xl p-6">
+        <h3 class="font-semibold mb-4">Example Queries</h3>
+        <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="p-3 bg-slate-800/50 rounded-lg">
+                <p class="text-slate-300 mb-2">"Patients with fever but NOT allergic to aspirin"</p>
+                <p class="text-xs text-slate-500">Combines symptom search with allergy exclusion</p>
+            </div>
+            <div class="p-3 bg-slate-800/50 rounded-lg">
+                <p class="text-slate-300 mb-2">"Products under 50 dollars in electronics category"</p>
+                <p class="text-xs text-slate-500">Price range + category filter</p>
+            </div>
+            <div class="p-3 bg-slate-800/50 rounded-lg">
+                <p class="text-slate-300 mb-2">"Research papers about AI published after 2020"</p>
+                <p class="text-xs text-slate-500">Topic + date filter</p>
+            </div>
+            <div class="p-3 bg-slate-800/50 rounded-lg">
+                <p class="text-slate-300 mb-2">"Sad stories NOT from British authors"</p>
+                <p class="text-xs text-slate-500">Semantic theme + nationality exclusion</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const searchForm = document.getElementById('searchForm');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchIcon = document.getElementById('searchIcon');
+    const searchSpinner = document.getElementById('searchSpinner');
+    const searchProgress = document.getElementById('searchProgress');
+    const searchStatus = document.getElementById('searchStatus');
+    
+    const searchSteps = [
+        { text: "Analyzing query...", delay: 0 },
+        { text: "Generating semantic filters...", delay: 800 },
+        { text: "Searching vector database...", delay: 1600 },
+        { text: "Ranking results...", delay: 2400 }
+    ];
+    
+    searchForm.addEventListener('submit', function(e) {
+        // Show loading state
+        searchBtn.disabled = true;
+        searchIcon.classList.add('hidden');
+        searchSpinner.classList.remove('hidden');
+        searchProgress.classList.remove('hidden');
+        
+        // Animate through search steps
+        let stepIndex = 0;
+        const stepInterval = setInterval(() => {
+            if (stepIndex < searchSteps.length) {
+                searchStatus.textContent = searchSteps[stepIndex].text;
+                stepIndex++;
+            } else {
+                clearInterval(stepInterval);
+            }
+        }, 800);
+    });
+</script>
+{% endblock %}
+

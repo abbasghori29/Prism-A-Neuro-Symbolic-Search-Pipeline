@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Search Modes - {{ project.name }} - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center gap-2 text-sm">
+            <li><a href="/projects" class="text-slate-400 hover:text-white transition-colors">Projects</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/projects/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">{{ project.name }}</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/search/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">Search</a></li>
+            <li class="text-slate-600">/</li>
+            <li class="text-slate-300">Compare</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Compare Search Modes</h1>
+        <p class="text-slate-400">See the difference between naive and neuro-symbolic search</p>
+    </div>
+    
+    <!-- Search Form -->
+    <div class="glass rounded-2xl p-6 mb-8">
+        <form method="POST" action="/search/{{ project.id }}/compare" class="flex gap-4">
+            <input 
+                type="text" 
+                name="query" 
+                value="{{ query }}"
+                required
+                class="input-field flex-1"
+                placeholder="Enter a complex query with logical constraints..."
+            >
+            <select name="top_k" class="input-field w-auto">
+                <option value="3">Top 3</option>
+                <option value="5" selected>Top 5</option>
+                <option value="10">Top 10</option>
+            </select>
+            <button type="submit" class="btn-primary">
+                Compare
+            </button>
+        </form>
+    </div>
+    
+    {% if error %}
+    <div class="mb-6 p-4 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300">
+        {{ error }}
+    </div>
+    {% endif %}
+    
+    {% if filter_info %}
+    <div class="mb-6 glass-light rounded-xl p-4">
+        <h3 class="font-medium text-sm text-slate-300 mb-2">Generated Filter (Neuro-Symbolic)</h3>
+        <code class="block font-mono text-sm bg-slate-800 p-3 rounded text-orange-400 overflow-x-auto">
+            {{ filter_info.filter | tojson(indent=2) }}
+        </code>
+        <p class="mt-2 text-xs text-slate-500">
+            Semantic query: "{{ filter_info.search_query }}"
+        </p>
+    </div>
+    {% endif %}
+    
+    <!-- Side by Side Results -->
+    {% if naive_results is not none or neuro_results is not none %}
+    <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Naive Results -->
+        <div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold">Naive Search</h2>
+                    <p class="text-xs text-slate-500">Semantic similarity only</p>
+                </div>
+                <span class="ml-auto tag tag-purple">
+                    {% if naive_results %}
+                        {{ naive_results | length }} results
+                    {% else %}
+                        0 results
+                    {% endif %}
+                </span>
+            </div>
+            
+            <div class="space-y-3">
+                {% if naive_results %}
+                    {% for result in naive_results %}
+                    <div class="glass-light rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-slate-300">{{ result.metadata.get('filename', 'Document') if result.metadata else 'Document' }}</span>
+                            <span class="text-xs text-slate-500">{{ "%.3f" | format(result.score) }}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 line-clamp-3">{{ result.metadata.get('text', '')[:200] if result.metadata else '' }}...</p>
+                        <div class="mt-2 flex flex-wrap gap-1">
+                            {% if result.metadata %}
+                            {% for key, value in result.metadata.items() if key not in ['text', 'chunk_index', 'document_id', 'filename'] %}
+                            <span class="text-xs bg-slate-800 rounded px-1.5 py-0.5 text-slate-400">
+                                {{ key }}: {{ value if value is string else (value | join(', ') if value is iterable and value is not string else value | string) }}
+                            </span>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-8 text-slate-500">No results</div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Neuro-Symbolic Results -->
+        <div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-teal-500/20 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-teal-400">Neuro-Symbolic</h2>
+                    <p class="text-xs text-slate-500">AI filters + semantic search</p>
+                </div>
+                <span class="ml-auto tag tag-primary">
+                    {% if neuro_results %}
+                        {{ neuro_results | length }} results
+                    {% else %}
+                        0 results
+                    {% endif %}
+                </span>
+            </div>
+            
+            <div class="space-y-3">
+                {% if neuro_results %}
+                    {% for result in neuro_results %}
+                    <div class="glass rounded-lg p-4 gradient-border">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-slate-200">{{ result.metadata.get('filename', 'Document') if result.metadata else 'Document' }}</span>
+                            <span class="text-xs text-teal-400">{{ "%.3f" | format(result.score) }}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 line-clamp-3">{{ result.metadata.get('text', '')[:200] if result.metadata else '' }}...</p>
+                        <div class="mt-2 flex flex-wrap gap-1">
+                            {% if result.metadata %}
+                            {% for key, value in result.metadata.items() if key not in ['text', 'chunk_index', 'document_id', 'filename'] %}
+                            <span class="text-xs bg-teal-500/20 rounded px-1.5 py-0.5 text-teal-300">
+                                {{ key }}: {{ value if value is string else (value | join(', ') if value is iterable and value is not string else value | string) }}
+                            </span>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-8 text-slate-500">
+                    No results matching filter
+                    {% if filter_info and filter_info.filter %}
+                    <p class="text-xs mt-2">Try relaxing the constraints</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Back Link -->
+    <div class="mt-8">
+        <a href="/search/{{ project.id }}" class="btn-secondary">
+            ← Back to Search
+        </a>
+    </div>
+</div>
+{% endblock %}
+

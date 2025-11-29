@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Documents - {{ project.name }} - Prism{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center gap-2 text-sm">
+            <li><a href="/projects" class="text-slate-400 hover:text-white transition-colors">Projects</a></li>
+            <li class="text-slate-600">/</li>
+            <li><a href="/projects/{{ project.id }}" class="text-slate-400 hover:text-white transition-colors">{{ project.name }}</a></li>
+            <li class="text-slate-600">/</li>
+            <li class="text-slate-300">Upload</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Upload Documents</h1>
+        <p class="text-slate-400">Add documents to extract metadata and enable neuro-symbolic search</p>
+    </div>
+    
+    <!-- Alerts -->
+    {% if error %}
+    <div class="mb-6 p-4 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300 text-sm">
+        {{ error }}
+    </div>
+    {% endif %}
+    
+    {% if success %}
+    <div class="mb-6 p-4 rounded-lg bg-green-500/20 border border-green-500/30 text-green-300 text-sm flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        {{ success }}
+    </div>
+    {% endif %}
+    
+    <!-- Schema Status -->
+    {% if not project.schema_fields %}
+    <div class="mb-8 p-6 rounded-xl bg-yellow-500/10 border border-yellow-500/30">
+        <div class="flex items-start gap-4">
+            <svg class="w-6 h-6 text-yellow-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <div>
+                <h4 class="font-semibold text-yellow-300 mb-1">No Schema Defined</h4>
+                <p class="text-sm text-yellow-200/70 mb-3">
+                    Documents can still be uploaded and searched semantically, but no structured metadata will be extracted. 
+                    Define a schema for intelligent filtering.
+                </p>
+                <a href="/projects/{{ project.id }}/schema" class="text-sm text-yellow-400 hover:text-yellow-300 underline">
+                    Configure Schema →
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="mb-8 p-4 rounded-lg glass-light">
+        <div class="flex items-center gap-3 text-sm">
+            <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="text-slate-300">
+                Schema configured with {{ project.schema_fields | length }} fields. AI will extract: 
+                <span class="text-teal-400 font-mono">
+                    {{ project.schema_fields | map(attribute='field_name') | list | join(', ') }}
+                </span>
+            </span>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="grid lg:grid-cols-2 gap-8">
+        <!-- File Upload -->
+        <div class="glass rounded-2xl p-6">
+            <h2 class="text-xl font-semibold mb-6 flex items-center gap-2">
+                <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                Upload File
+            </h2>
+            
+            <form method="POST" action="/projects/{{ project.id }}/upload" enctype="multipart/form-data" class="space-y-5" id="uploadForm">
+                <div>
+                    <label class="block">
+                        <div id="dropZone" class="border-2 border-dashed border-slate-600 rounded-xl p-8 text-center hover:border-teal-500 transition-colors cursor-pointer group">
+                            <svg class="w-12 h-12 mx-auto mb-4 text-slate-500 group-hover:text-teal-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            <p class="text-slate-300 mb-2" id="fileLabel">Click to upload or drag and drop</p>
+                            <p class="text-xs text-slate-500">
+                                Supported: {{ supported_types | join(', ') }}
+                            </p>
+                            <input type="file" name="file" required class="hidden" id="fileInput" accept="{{ supported_types | join(',') }}">
+                        </div>
+                    </label>
+                </div>
+                
+                <!-- Processing Status (hidden by default) -->
+                <div id="processingStatus" class="hidden p-4 rounded-lg bg-slate-800/50 border border-slate-700">
+                    <div class="flex items-center gap-3 mb-3">
+                        <svg class="w-5 h-5 text-teal-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="font-medium text-teal-400" id="statusTitle">Processing...</span>
+                    </div>
+                    <div class="space-y-2 text-sm" id="statusLogs">
+                        <p class="text-slate-400 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-teal-400 rounded-full animate-pulse"></span>
+                            Uploading file...
+                        </p>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary w-full" id="uploadBtn">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span id="uploadBtnText">Upload & Process</span>
+                </button>
+            </form>
+        </div>
+        
+        <!-- Raw Text Input -->
+        <div class="glass rounded-2xl p-6">
+            <h2 class="text-xl font-semibold mb-6 flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+                Paste Text
+            </h2>
+            
+            <form method="POST" action="/projects/{{ project.id }}/upload/text" class="space-y-5" id="textForm">
+                <div>
+                    <label for="title" class="block text-sm font-medium text-slate-300 mb-2">
+                        Title
+                    </label>
+                    <input 
+                        type="text" 
+                        id="title" 
+                        name="title" 
+                        class="input-field"
+                        placeholder="Document title or identifier"
+                    >
+                </div>
+                
+                <div>
+                    <label for="raw_text" class="block text-sm font-medium text-slate-300 mb-2">
+                        Content <span class="text-red-400">*</span>
+                    </label>
+                    <textarea 
+                        id="raw_text" 
+                        name="raw_text" 
+                        required
+                        rows="8"
+                        class="input-field font-mono text-sm"
+                        placeholder="Paste your text content here..."
+                    ></textarea>
+                </div>
+                
+                <button type="submit" class="btn-primary w-full" id="textBtn">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span id="textBtnText">Ingest Text</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Processing Info -->
+    <div class="mt-8 glass-light rounded-xl p-6">
+        <h3 class="font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            How Processing Works
+        </h3>
+        <div class="grid md:grid-cols-3 gap-6 text-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-full bg-teal-500/20 flex items-center justify-center flex-shrink-0">
+                    <span class="text-teal-400 font-bold">1</span>
+                </div>
+                <div>
+                    <p class="font-medium text-slate-300">Text Extraction</p>
+                    <p class="text-slate-400 text-xs mt-1">Document content is extracted and split into searchable chunks</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                    <span class="text-purple-400 font-bold">2</span>
+                </div>
+                <div>
+                    <p class="font-medium text-slate-300">AI Extraction</p>
+                    <p class="text-slate-400 text-xs mt-1">LLM extracts structured metadata based on your schema</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center flex-shrink-0">
+                    <span class="text-orange-400 font-bold">3</span>
+                </div>
+                <div>
+                    <p class="font-medium text-slate-300">Vector Storage</p>
+                    <p class="text-slate-400 text-xs mt-1">Embeddings + metadata stored in Pinecone for hybrid search</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Navigation -->
+    <div class="mt-8 flex justify-between">
+        <a href="/projects/{{ project.id }}" class="btn-secondary">
+            ← Back to Project
+        </a>
+        <a href="/search/{{ project.id }}" class="btn-primary">
+            Go to Search →
+        </a>
+    </div>
+</div>
+
+<script>
+    // File input handling
+    const fileInput = document.getElementById('fileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadBtnText = document.getElementById('uploadBtnText');
+    const processingStatus = document.getElementById('processingStatus');
+    const statusLogs = document.getElementById('statusLogs');
+    const dropZone = document.getElementById('dropZone');
+    
+    // Show selected filename
+    fileInput.addEventListener('change', function(e) {
+        const fileName = e.target.files[0]?.name;
+        if (fileName) {
+            fileLabel.innerHTML = `<svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> ${fileName}`;
+            fileLabel.classList.add('text-teal-400', 'font-medium');
+        }
+    });
+    
+    // Processing steps simulation
+    const processingSteps = [
+        { text: "Uploading file...", delay: 0 },
+        { text: "Extracting text content...", delay: 1500 },
+        { text: "Splitting into chunks...", delay: 3000 },
+        { text: "Extracting metadata with AI...", delay: 4500 },
+        { text: "Generating embeddings...", delay: 7000 },
+        { text: "Storing in vector database...", delay: 10000 }
+    ];
+    
+    uploadForm.addEventListener('submit', function(e) {
+        // Show loading state
+        uploadBtn.disabled = true;
+        uploadBtnText.innerHTML = `
+            <svg class="w-4 h-4 inline mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Processing...
+        `;
+        
+        // Show processing status
+        processingStatus.classList.remove('hidden');
+        
+        // Simulate processing steps
+        processingSteps.forEach((step, index) => {
+            setTimeout(() => {
+                const logEntry = document.createElement('p');
+                logEntry.className = 'text-slate-400 flex items-center gap-2 animate-fade-in';
+                logEntry.innerHTML = `
+                    <span class="w-2 h-2 bg-teal-400 rounded-full ${index === processingSteps.length - 1 ? 'animate-pulse' : ''}"></span>
+                    ${step.text}
+                `;
+                statusLogs.appendChild(logEntry);
+                statusLogs.scrollTop = statusLogs.scrollHeight;
+            }, step.delay);
+        });
+    });
+    
+    // Text form handling
+    const textForm = document.getElementById('textForm');
+    const textBtn = document.getElementById('textBtn');
+    const textBtnText = document.getElementById('textBtnText');
+    if (textForm && textBtn) {
+        textForm.addEventListener('submit', function(e) {
+            textBtn.disabled = true;
+            textBtnText.innerHTML = `
+                <svg class="w-4 h-4 inline mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Ingesting...
+            `;
+        });
+    }
+</script>
+{% endblock %}
+
