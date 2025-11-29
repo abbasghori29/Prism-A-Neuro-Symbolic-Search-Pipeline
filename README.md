@@ -426,10 +426,6 @@ If you add new schema fields after uploading documents:
 2. Click "Re-index All Documents"
 3. System will re-process all documents with updated schema
 
-## License
-
-MIT License
-
 ## Acknowledgments
 
 - FastAPI for the excellent async framework
@@ -438,17 +434,4 @@ MIT License
 - LangChain for LLM orchestration
 - HuggingFace for embeddings
 
-## Contact
-
-For questions, issues, or contributions, please open an issue on GitHub.
-
----
-
-<div align="center">
-
-**Built with FastAPI, Pinecone, and Groq**
-
-[Star this repo](https://github.com) • [Documentation](#) • [Report Bug](#)
-
-</div>
 
